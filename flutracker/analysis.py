@@ -121,16 +121,12 @@ def extract_series(raw):
 
 
 def latest_week(series):
-    """The newest week that every country has reported.
+    """The newest week any country has reported.
 
     Countries report to ECDC at different times, so the newest week is often there for some
-    countries only. It is held back while any country is still on the week before; a country
-    that is further behind is not waited for.
+    countries only. The others are marked as not yet reported until their figures arrive.
     """
-    last = [s.index.max() for key in ("flu_cases", "covid_cases") for s in series[key].values()]
-    newest = max(last)
-    previous = yw_str(*_prev_week(*parse_yw(newest)))
-    return previous if previous in last else newest
+    return max(s.index.max() for key in ("flu_cases", "covid_cases") for s in series[key].values())
 
 
 # ---------------------------------------------------------- comparisons ----
@@ -424,7 +420,7 @@ def findings(result):
         parts = []
         for code, c in COUNTRIES.items():
             s = summary.get(code, {}).get(key)
-            if s:
+            if s and not s["stale"]:
                 level = f", {s['intensity'].lower()}" if s.get("intensity") else ""
                 parts.append(f"{c['name']} {fmt_num(s['value'])} ({fmt_pct(s['wow_pct'])}{level})")
         if parts:
@@ -489,6 +485,22 @@ def headline(result):
             others.append(f"{name} {fmt_num(n['value'])} ({trend}{level})")
     if others:
         out.append("Other viruses: " + join_words(others) + ".")
+    # Influenza and COVID-19 only: these set the newest week. RSV can lag for longer and is flagged on its own card.
+    late = [result["pending"].get(k, []) for k in ("flu_cases", "covid_cases")]
+    waiting = [COUNTRIES[c]["name"] for c in COUNTRIES if any(c in v for v in late)]
+    if waiting:
+        out.append(f"Week {parse_yw(result['latest_week'])[1]} is not complete yet: {join_words(waiting)} "
+                   f"{'has' if len(waiting) == 1 else 'have'} not reported all figures, so Nordic totals follow later.")
+    return out
+
+
+def pending(result):
+    """Countries that have not yet reported the newest week, per virus: {indicator: [country codes]}."""
+    out = {}
+    for key in SNAPSHOT_KEYS:
+        codes = [c for c in COUNTRIES if (s := result["summary"].get(c, {}).get(key)) and s["stale"]]
+        if codes:
+            out[key] = codes
     return out
 
 
@@ -503,9 +515,6 @@ def key_points(result):
 def analyse(raw, now=None):
     series, sentinel_tests = extract_series(raw)
     latest = latest_week(series)
-    if (raw["yearweek"] > latest).any():
-        # Leave out a newer week that only some countries have reported, so every figure is for the same week.
-        series, sentinel_tests = extract_series(raw[raw["yearweek"] <= latest])
     cur_start = season_start(*parse_yw(latest))
     weeks = season_weeks(cur_start)
     latest_year, latest_wk = parse_yw(latest)
@@ -546,6 +555,7 @@ def analyse(raw, now=None):
     result["recent"] = recent_weeks(series, latest)
     result["yearly"] = yearly(series)
     result["subtypes"] = subtype_breakdown(raw, cur_start, latest)
+    result["pending"] = pending(result)
     result["findings"] = findings(result)
     result["headline"] = headline(result)
     result["key_points"] = key_points(result)
