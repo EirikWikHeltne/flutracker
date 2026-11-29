@@ -277,22 +277,25 @@ def _lab(country, pathogen, values):
                 pathogentype=pathogen, pathogensubtype=sub, age="total", survtype="non-sentinel")
 
 
-def test_waits_for_countries_that_have_not_reported_the_newest_week():
-    # Norway has already reported W41; Sweden is still on W40, so W41 is not complete yet.
+def test_shows_the_newest_week_and_marks_countries_that_have_not_reported_it():
+    # Norway has already reported W41; Sweden is still on W40.
     extra = _lab("Sweden", "Influenza", {"2025-W39": 4, "2025-W40": 5}) + _lab("Sweden", "SARS-CoV-2", {"2025-W40": 6})
     result = analysis.analyse(pd.concat([make_raw(), pd.DataFrame(extra)], ignore_index=True))
-    assert result["latest_week"] == "2025-W40"
-    no = result["summary"]["NO"]["flu_cases"]
-    assert no["week"] == "2025-W40" and no["value"] == 40 and not no["stale"]
-    assert result["summary"]["SE"]["flu_cases"]["week"] == "2025-W40"
-    assert result["recent"]["weeks"][-1] == "2025-W40"
-    assert result["yearly"]["areas"]["NO"]["flu_cases"]["2025"][40] is None  # W41 is held back everywhere
-    assert result["subtypes"]["NO"]["season"]["A(H3N2)"] == 0
-    assert "week 40" in emailer.subject(result)
-
-
-def test_does_not_wait_for_countries_more_than_a_week_behind():
-    extra = _lab("Sweden", "Influenza", {"2025-W38": 4, "2025-W39": 5})
-    result = analysis.analyse(pd.concat([make_raw(), pd.DataFrame(extra)], ignore_index=True))
     assert result["latest_week"] == "2025-W41"
-    assert result["summary"]["NO"]["flu_cases"]["value"] == 50
+    no = result["summary"]["NO"]["flu_cases"]
+    assert no["week"] == "2025-W41" and no["value"] == 50 and not no["stale"]
+    se = result["summary"]["SE"]["flu_cases"]
+    assert se["week"] == "2025-W40" and se["stale"]
+    assert result["pending"] == {"flu_cases": ["SE"], "covid_cases": ["SE"]}
+    assert "Week 41 is not complete yet: Sweden has not reported all figures" in result["headline"][-1]
+    assert not any("Sweden 6" in f for f in result["findings"])  # last week's figure is not called this week's
+    html = emailer.render(result)
+    assert "Not yet<br />reported" in html
+    assert "week 41" in emailer.subject(result)
+
+
+def test_nothing_is_pending_when_every_country_has_reported():
+    extra = _lab("Sweden", "Influenza", {"2025-W40": 5, "2025-W41": 6})
+    result = analysis.analyse(pd.concat([make_raw(), pd.DataFrame(extra)], ignore_index=True))
+    assert result["pending"] == {}
+    assert "Not yet" not in emailer.render(result) and "Awaiting" not in emailer.render(result)

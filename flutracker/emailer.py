@@ -15,7 +15,7 @@ from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from .analysis import SNAPSHOT_KEYS, fmt_num, fmt_pct, parse_yw
+from .analysis import SNAPSHOT_KEYS, fmt_num, fmt_pct, join_words, parse_yw
 from .charts import EMAIL_SIZE
 from .config import AI_CHIP, AI_STATEMENT, AUTHORITY_SHORT, COUNTRIES, COUNTRY_COMMAS, COUNTRY_LIST, DASHBOARD_URL
 
@@ -173,14 +173,17 @@ def status_cards(result):
         s = _this_week(result, result["nordic"].get(key))
         accent = VIRUS_ACCENTS[key]
         value = fmt_num(s["value"]) if s else "&ndash;"
+        waiting = [COUNTRIES[c]["name"] for c in result.get("pending", {}).get(key, [])]
+        detail = (f'Awaiting {esc(join_words(waiting))}' if waiting and not s
+                  else f'cases &middot; {_trend(s["wow_pct"] if s else None, 13)}')
         cells.append(f"""<td width="33%" valign="top" style="padding:0 5px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td bgcolor="{accent}" style="background-color:{accent}; height:5px; line-height:5px; font-size:1px;">&nbsp;</td></tr>
 <tr><td bgcolor="#F7F6FA" style="background-color:#F7F6FA; padding:14px 14px 16px 14px; font-family:{FONT};">
 <p style="margin:0; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:{MUTED};">{esc(SNAPSHOT_LABELS[key])}</p>
 <p style="margin:6px 0 0 0; font-size:30px; line-height:34px; color:{NAVY}; mso-line-height-rule:exactly;">{value}</p>
-<p style="margin:2px 0 10px 0; font-size:13px; color:{MUTED};">cases &middot; {_trend(s["wow_pct"] if s else None, 13)}</p>
-{pill(s)}
+<p style="margin:2px 0 10px 0; font-size:13px; color:{MUTED};">{detail}</p>
+{"" if waiting and not s else pill(s)}
 </td></tr></table></td>""")
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
             f'<tr>{"".join(cells)}</tr></table>'
@@ -200,7 +203,9 @@ def country_table(result):
         for key in SNAPSHOT_KEYS:
             s = _this_week(result, result["summary"].get(code, {}).get(key))
             if not s:
-                cells.append(f'<td{bg} align="right" style="padding:10px 8px; color:{MUTED};{bgs}">&ndash;</td>')
+                gap = ('<span style="font-size:12px;">Not yet<br />reported</span>'
+                       if code in result.get("pending", {}).get(key, []) else "&ndash;")
+                cells.append(f'<td{bg} align="right" style="padding:10px 8px; color:{MUTED};{bgs}">{gap}</td>')
                 continue
             cells.append(f'<td{bg} align="right" style="padding:10px 8px; text-align:right;{bgs}">'
                          f'<span style="font-size:16px; font-weight:bold; color:{NAVY};">{fmt_num(s["value"])}</span> '
