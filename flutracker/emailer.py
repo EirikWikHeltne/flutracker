@@ -17,18 +17,18 @@ from email.mime.text import MIMEText
 
 from .analysis import SNAPSHOT_KEYS, fmt_num, fmt_pct, join_words, parse_yw
 from .charts import EMAIL_SIZE
-from .config import AI_CHIP, AI_STATEMENT, AUTHORITY_SHORT, COUNTRIES, COUNTRY_COMMAS, COUNTRY_LIST, DASHBOARD_URL
+from .config import AI_DEPT, AI_STATEMENT, AUTHORITY_SHORT, COUNTRIES, COUNTRY_COMMAS, COUNTRY_LIST, DASHBOARD_URL
 
 NAVY = "#110B36"
 PEACH = "#FAD7C2"
 TEXT = "#1a1a2e"
 MUTED = "#6B7280"
 DIVIDER = "#e8e8e8"
-MINT = "#9DE3C2"
 GREY = "#53565A"
 GREEN = "#16a34a"
 RED = "#dc2626"
-FONT = "Georgia, 'Times New Roman', serif"
+FONT = "Georgia, 'Times New Roman', Times, serif"
+FIG = "Arial, Helvetica, sans-serif"  # figures: level digits that line up (Karo e-mail guide)
 
 NAMED = {"æ": "&aelig;", "ø": "&oslash;", "å": "&aring;", "ä": "&auml;", "ö": "&ouml;",
          "Æ": "&AElig;", "Ø": "&Oslash;", "Å": "&Aring;", "Ä": "&Auml;", "Ö": "&Ouml;"}
@@ -93,7 +93,7 @@ def with_icon(img, inner, gap=9, pad_bottom=0):
 
 def label(text, ico=None, base=None):
     p = (f'<p style="margin:0{" 0 8px 0" if not ico else ""}; font-family:{FONT}; font-size:12px; color:{MUTED}; '
-         f'text-transform:uppercase; letter-spacing:2px; mso-line-height-rule:exactly; line-height:17px;">{esc(text)}</p>')
+         f'letter-spacing:2px; mso-line-height-rule:exactly; line-height:17px;">{esc(text.upper())}</p>')
     return with_icon(icon(ico, base), p, pad_bottom=10) if ico else p
 
 
@@ -151,7 +151,7 @@ def _trend(wow, size=13):
     if wow is None:
         return f'<span style="font-size:{size}px; color:{MUTED};">&ndash;</span>'
     arrow = "&#9650;" if wow > 0 else "&#9660;" if wow < 0 else "&#9654;"
-    return (f'<span style="font-size:{size}px; color:{delta_color(wow)};">{arrow} '
+    return (f'<span style="font-family:{FIG}; font-size:{size}px; color:{delta_color(wow)};">{arrow} '
             f'{fmt_pct(abs(wow), signed=False)}</span>')
 
 
@@ -180,8 +180,8 @@ def status_cards(result):
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td bgcolor="{accent}" style="background-color:{accent}; height:5px; line-height:5px; font-size:1px;">&nbsp;</td></tr>
 <tr><td bgcolor="#F7F6FA" style="background-color:#F7F6FA; padding:14px 14px 16px 14px; font-family:{FONT};">
-<p style="margin:0; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:{MUTED};">{esc(SNAPSHOT_LABELS[key])}</p>
-<p style="margin:6px 0 0 0; font-size:30px; line-height:34px; color:{NAVY}; mso-line-height-rule:exactly;">{value}</p>
+<p style="margin:0; font-family:{FONT}; font-size:12px; letter-spacing:2px; color:{MUTED};">{esc(SNAPSHOT_LABELS[key].upper())}</p>
+<p style="margin:6px 0 0 0; font-family:{FIG}; font-size:30px; line-height:34px; font-weight:bold; color:{NAVY}; mso-line-height-rule:exactly;">{value}</p>
 <p style="margin:2px 0 10px 0; font-size:13px; color:{MUTED};">{detail}</p>
 {"" if waiting and not s else pill(s)}
 </td></tr></table></td>""")
@@ -208,7 +208,7 @@ def country_table(result):
                 cells.append(f'<td{bg} align="right" style="padding:10px 8px; color:{MUTED};{bgs}">{gap}</td>')
                 continue
             cells.append(f'<td{bg} align="right" style="padding:10px 8px; text-align:right;{bgs}">'
-                         f'<span style="font-size:16px; font-weight:bold; color:{NAVY};">{fmt_num(s["value"])}</span> '
+                         f'<span style="font-family:{FIG}; font-size:16px; font-weight:bold; color:{NAVY};">{fmt_num(s["value"])}</span> '
                          f'{_trend(s["wow_pct"], 12)}<br /><span style="line-height:24px;">{pill(s, 12)}</span></td>')
         body.append(f'<tr><td{bg} style="padding:10px 8px; font-weight:bold;{bgs}">{esc(c["name"])}</td>{"".join(cells)}</tr>')
     return _table(head, body)
@@ -273,15 +273,41 @@ def footnote(text, img=None):
             f'</tr></table></td></tr>')
 
 
-def ai_disclosure():
-    """Karo AI disclosure: mint chip plus a quiet grey statement, one row above the signature."""
-    chip = (f'<td bgcolor="{MINT}" style="background-color:{MINT}; padding:4px 8px; font-family:Arial, Helvetica, sans-serif; '
-            f'font-size:10px; font-weight:bold; color:{NAVY}; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; '
-            f'mso-line-height-rule:exactly; line-height:14px;">{entities(AI_CHIP.upper())}</td>')
-    text = (f'<td style="padding:0 0 0 10px; font-family:{FONT}; font-size:11px; color:{GREY}; '
-            f'mso-line-height-rule:exactly; line-height:16px;">{esc(AI_STATEMENT)}</td>')
-    return (f'<tr><td style="padding:0 45px 18px 45px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">'
-            f'<tr>{chip}{text}</tr></table></td></tr>')
+# Karo design system, MailHeader and MailFooter "Horizon": grainy light as still JPEGs at 2x (1280 px, shown at 640).
+# The logo is part of the header picture. Published with the dashboard and embedded over SMTP, like the icons.
+MAIL_DIR = pathlib.Path(__file__).resolve().parent.parent / "docs" / "data" / "mail"
+MAIL_ART = {"header": ("header-horizon.jpg", 176), "footer": ("footer-horizon.jpg", 104)}
+FOOT_TEXT = "#CBC9D3"
+
+
+def mail_base(dashboard_url=None):
+    return (dashboard_url or DASHBOARD_URL).rstrip("/") + "/data/mail/"
+
+
+def mail_art(part, base, alt=""):
+    name, h = MAIL_ART[part]
+    alt_style = (f" font-family:{FONT}; font-size:14px; color:#ffffff;" if alt else " font-size:1px;")
+    return (f'<tr><td bgcolor="{NAVY}" style="background-color:{NAVY}; padding:0; font-size:0; line-height:0;">'
+            f'<img src="{esc(base)}{name}" width="640" height="{h}" alt="{esc(alt)}" '
+            f'style="display:block; border:0; outline:none; width:640px; height:{h}px;{alt_style}" /></td></tr>')
+
+
+def mail_header(base, date_line, title):
+    return (mail_art("header", base, "Karo Healthcare")
+            + f'<tr><td bgcolor="{NAVY}" style="background-color:{NAVY}; padding:2px 45px 34px 45px;">'
+            f'<p style="margin:0 0 8px 0; font-family:{FONT}; font-size:14px; line-height:20px; mso-line-height-rule:exactly; color:{PEACH};">{date_line}</p>'
+            f'<p style="margin:0; font-family:{FONT}; font-size:28px; line-height:34px; mso-line-height-rule:exactly; color:#ffffff;">{title}</p>'
+            f'</td></tr>')
+
+
+def mail_footer(base, lines):
+    """Team first, then sources and notes, the AI line last; the horizon rises from the bottom edge."""
+    ps = [f'<p style="margin:0 0 8px 0; font-family:{FONT}; font-size:13px; line-height:20px; mso-line-height-rule:exactly; '
+          f'color:#ffffff;">{entities(AI_DEPT)}</p>']
+    ps += [f'<p style="margin:0; font-family:{FONT}; font-size:13px; line-height:20px; mso-line-height-rule:exactly; '
+           f'color:{FOOT_TEXT};">{t}</p>' for t in lines]
+    return (f'<tr><td bgcolor="{NAVY}" style="background-color:{NAVY}; padding:30px 45px 8px 45px;">{"".join(ps)}</td></tr>'
+            + mail_art("footer", base))
 
 
 def link(url, text):
@@ -302,17 +328,14 @@ def render(result, dashboard_url=None, chart_src=None):
     hist_span = f"{seasons[0]}–{seasons[-1]}" if seasons else "previous seasons"
     src = result["source"]
     ib = icon_base(dashboard_url)
+    mb = mail_base(dashboard_url)
 
     preheader = " ".join(result["headline"])
     parts = [
         f'<tr><td style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; '
         f'mso-hide:all; color:#ffffff;">{esc(preheader)}</td></tr>',
-        f"""<tr><td bgcolor="{NAVY}" style="background-color:{NAVY}; padding:35px 45px 30px 45px;">
-{with_icon(icon("virus", ib, "peach"), f'<p style="margin:0; font-family:{FONT}; font-size:12px; color:{PEACH}; letter-spacing:2px; text-transform:uppercase; mso-line-height-rule:exactly; line-height:17px;">Karo Healthcare Norway &middot; Flu tracker</p>', pad_bottom=12)}
-<p style="margin:0; font-family:{FONT}; font-size:28px; font-weight:normal; color:#ffffff; mso-line-height-rule:exactly; line-height:36px;">Respiratory virus update, week {week}</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="height:12px; line-height:12px; font-size:1px; mso-line-height-rule:exactly;">&nbsp;</td></tr></table>
-{with_icon(icon("calendar", ib, "peach"), f'<p style="margin:0; font-family:{FONT}; font-size:13px; color:{PEACH}; letter-spacing:1px; text-transform:uppercase; mso-line-height-rule:exactly; line-height:18px;">{esc(week_range(result))} &middot; {esc(COUNTRY_COMMAS)}</p>')}
-</td></tr>""",
+        mail_header(mb, f"Flu tracker &middot; {esc(week_range(result))} &middot; {esc(COUNTRY_COMMAS)}",
+                    f"Respiratory virus update, week {week}"),
         spacer(28),
         *([row(f'<p style="margin:0; font-family:{FONT}; font-size:18px; line-height:1.55; color:{NAVY};">'
                f'{esc(" ".join(result["headline"]))}</p>'), spacer(24)] if result["headline"] else []),
@@ -335,11 +358,12 @@ def render(result, dashboard_url=None, chart_src=None):
             "Season curves, all indicators, virus types and hospital figures are on the dashboard and in the Excel workbook.",
             icon("book", ib),
         ),
-        spacer(22),
-        ai_disclosure(),
-        f'<tr><td style="padding:25px 45px 30px 45px; border-top:1px solid {DIVIDER};">'
-        f'<p style="margin:0; font-family:{FONT}; font-size:13px; color:{MUTED}; line-height:1.6;">'
-        f'Karo Healthcare Norway &middot; Internal communication &middot; Sent every second week &middot; Generated automatically {esc(result["generated_at"][:10])}</p></td></tr>',
+        spacer(34),
+        mail_footer(mb, [
+            f"Source: {esc(src['name'])}, lab-confirmed cases to week {week}, reported by {entities(AUTHORITY_SHORT)}.",
+            f"Internal communication &middot; Sent every second week &middot; Generated automatically {esc(result['generated_at'][:10])}.",
+            esc(AI_STATEMENT),
+        ]),
     ]
 
     doc = f"""<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -406,11 +430,16 @@ def send(html_body, subj, result=None, attachment=None, chart=None, chart_src=No
         if base + path.name in html_body:
             html_body = html_body.replace(base + path.name, f"cid:icon-{path.stem}")
             inline.append((f"icon-{path.stem}", path, path.name))
+    mbase = esc(mail_base(dashboard_url))
+    for path in sorted(MAIL_DIR.glob("*.jpg")):
+        if mbase + path.name in html_body:
+            html_body = html_body.replace(mbase + path.name, f"cid:mail-{path.stem}")
+            inline.append((f"mail-{path.stem}", path, path.name))
     if inline:
         related = MIMEMultipart("related")
         related.attach(MIMEText(html_body, "html", "utf-8"))
         for cid, path, name in inline:
-            img = MIMEImage(path.read_bytes(), "png")
+            img = MIMEImage(path.read_bytes(), "jpeg" if path.suffix == ".jpg" else "png")
             img.add_header("Content-ID", f"<{cid}>")
             img.add_header("Content-Disposition", "inline", filename=name)
             related.attach(img)

@@ -168,7 +168,8 @@ def test_email_is_executive_summary():
     # Norway only reports here, so there is no Nordic total and no headline from it.
     assert result["headline"] == [] and "flu_cases" not in result["nordic"]
     html = emailer.render(result)
-    assert "This week in the Nordics" in html and "By country" in html and "How to read intensity" in html
+    assert "THIS WEEK IN THE NORDICS" in html and "BY COUNTRY" in html and "HOW TO READ INTENSITY" in html
+    assert "text-transform" not in html  # real capitals survive copy-paste into Outlook
     assert "40&ndash;70%" in html and "mso-hide:all" in html  # intensity scale and inbox preview text
     assert emailer.chart_url(result) in html  # the year-by-year chart
     assert "idx" not in html and "index" not in html.lower()
@@ -265,10 +266,22 @@ def test_email_icons_are_hosted_pngs():
     """Karo icons are PNGs with a full https address and fixed size, so they survive copy-paste into Outlook."""
     html = emailer.render(analysis.analyse(make_raw()))
     base = emailer.icon_base()
-    for name in ["virus-peach", "calendar-peach", "pulse-navy", "layers-navy", "globe-navy", "gauge-navy", "book-navy"]:
+    for name in ["pulse-navy", "layers-navy", "globe-navy", "gauge-navy", "book-navy"]:
         assert (emailer.ICONS_DIR / f"{name}.png").exists()
         assert f'src="{base}{name}.png" width="16" height="16"' in html
     assert base.startswith("https://")
+
+
+def test_email_uses_karo_horizon_header_and_footer():
+    """Karo design system MailHeader/MailFooter, Horizon look: hosted 2x JPEGs at 640 px, logo alt text, team first."""
+    html = emailer.render(analysis.analyse(make_raw()))
+    base = emailer.mail_base()
+    for part, (name, h) in emailer.MAIL_ART.items():
+        assert (emailer.MAIL_DIR / name).exists()
+        assert f'src="{base}{name}" width="640" height="{h}"' in html
+    assert 'alt="Karo Healthcare"' in html
+    assert html.index("Nordic Category Management, Karo Healthcare") < html.index("Prepared with AI assistance")
+    assert "font-family:Arial, Helvetica, sans-serif; font-size:30px" in html  # figures in Arial
 
 
 def _lab(country, pathogen, values):
