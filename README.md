@@ -161,11 +161,24 @@ python -m flutracker excel --sales my_sales.csv --out flutracker_with_sales.xlsx
 ```
 flutracker/        Python package: fetch → analysis (+ leading) → emailer / excel (+ sales sheets)
 docs/index.html    Dashboard (GitHub Pages), reads docs/data/flu.json
+docs/js/           Live header background (glass-horizon.js), consent pop-up and Google Analytics (analytics.js)
 docs/data/         flu.json, flutracker_latest.xlsx and email_latest.html (the downloads)
 docs/img/brand/    Logo (logo.svg), favicons and the link-preview thumbnail (og-image.png); rebuild with node tools/render_brand.js
 data/              Nordic rows from ERVISS, leading markets from FluNet + state.json (last week e-mailed)
 reports/           Each week's e-mail (HTML) and workbook (XLSX)
 ```
+
+## Visitor statistics
+
+The dashboard can count visits with Google Analytics 4 (`docs/js/analytics.js`). It is **off until `GA_ID` is filled in**
+with the measurement ID (`G-…`, in Google Analytics under *Admin → Data streams*). Once on:
+
+* a small pop-up asks for consent, and nothing is requested from Google before the visitor accepts
+* the choice is remembered for 180 days and can be changed under *Cookie settings* in the footer; declining deletes the cookies
+* it sends page views and the events `download_excel`, `download_email` and `copy_link`; advertising features are off
+* only the published site is counted (`HOST` and `PATH` in the same file, to change if the address changes)
+
+The e-mail and the Excel workbook are not tracked.
 
 ## Running locally
 
