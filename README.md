@@ -190,3 +190,13 @@ Setup:
 2. **E-mail:** add the repository secrets `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASSWORD`,
    `MAIL_FROM` and `MAIL_TO` (comma-separated). For Office 365: `smtp.office365.com`, port 587. Without them the e-mail
    is still built in `reports/` but not sent.
+
+## Analytics and cookies
+
+The dashboard can count visits and downloads with **Google Analytics 4**. Put the measurement ID (`G-XXXXXXXXXX`) in
+`<meta name="ga-measurement-id">` in `docs/index.html`; with it empty, nothing is tracked and no pop-up is shown.
+A small cookie pop-up (`docs/js/consent.js`) asks first: Google's script is only loaded after the visitor clicks
+**Accept** (Consent Mode v2, everything denied by default, Google signals and ad personalisation off). The choice is
+kept for 12 months, and **Cookie settings** in the footer reopens it; declining removes the `_ga` cookies. Besides page
+views it sends `file_download` (Excel and e-mail), `preview_email`, `share` (copy link) and `select_view` (country,
+virus and market buttons).
