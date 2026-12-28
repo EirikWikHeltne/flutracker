@@ -338,7 +338,26 @@
   @keyframes rise { 0% { transform: translate(-2px, 2px); opacity: .3; } }
   @keyframes fall { 0% { transform: translate(-2px, -2px); opacity: .3; } }
   @keyframes nudge { 50% { transform: translateX(3px); } }
+  /* Consent pop-up (js/analytics.js): a small card in the corner, under the loader. Both answers look the same. */
+  .consent { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+    padding: 18px 20px 20px; background: var(--surface); color: var(--text); border: 1px solid var(--divider); border-top: 3px solid var(--peach);
+    box-shadow: 0 10px 30px rgba(17, 11, 54, .18); opacity: 0; transform: translateY(3px); transition: opacity .3s var(--ease), transform .3s var(--ease); }
+  .consent[hidden] { display: none; }
+  .consent.in { opacity: 1; transform: none; }
+  .consent p { margin: 0 0 8px; font-size: 14px; line-height: 21px; }
+  .consent .consent-title { font-size: 17px; line-height: 24px; font-weight: bold; margin-bottom: 4px; }
+  .consent .consent-title:focus { outline: none; }
+  .consent summary { font-size: 13px; color: var(--note); cursor: pointer; padding: 4px 0; text-decoration: underline; }
+  .consent details p { font-size: 13px; line-height: 19px; color: var(--note); }
+  .consent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .consent .btn { justify-content: center; min-height: 44px; background: transparent; color: var(--text); border-color: var(--text); font-weight: bold; }
+  .consent .btn:hover, .consent .btn[aria-pressed="true"] { background: var(--pressed-bg); color: var(--pressed-text); border-color: var(--pressed-bg); }
+  .site-foot .cookie-link { font: inherit; font-size: 13px; color: #CBC9D3; background: none; border: 0; padding: 6px 0; text-decoration: underline; cursor: pointer; }
+  .site-foot .cookie-link:hover { color: var(--peach); }
+  .site-foot .cookie-link:focus-visible { outline-color: var(--peach); }
+  @media print { .consent, .cookie-link { display: none !important; } }
   @media (prefers-reduced-motion: reduce) {
+    .consent { transform: none; transition: opacity .15s; }
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
     .btn[download]:hover .i1 { transform: none; }
     .loader .curve { animation: none; stroke-dashoffset: 0; }
@@ -573,6 +592,7 @@
     <p>Sources: ECDC ERVISS and WHO FluNet, lab-confirmed cases by ISO week.</p>
     <p class="ai-note"><span class="ai-chip">AI-assisted · Reviewed</span><span>Prepared with AI assistance. Reviewed and approved by Nordic Category Management, Karo Healthcare.</span></p>
     <p id="footer"></p>
+    <button class="cookie-link" id="cookieSettings" type="button" hidden>Cookie settings</button>
   </div>
   <div class="foot-art" aria-hidden="true"></div>
 </footer>
@@ -1223,5 +1243,6 @@
   }
 })();
 </script>
+<script src="js/analytics.js"></script>
 </body>
 </html>
